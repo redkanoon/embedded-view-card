@@ -7,64 +7,53 @@
 
 # 🧩 Embedded View Card for Home Assistant
 
-The **Embedded View Card** allows you to embed another Lovelace view directly into a card inside your current dashboard – or even across dashboards.  
-It’s perfect for modular layouts, reusable components, and dynamic navigation.
+Embed any Lovelace view directly into another dashboard or card – fast, natively themed, and without iframes.
 
 ---
 
 ## 💡 Why this card?
-Managing complex dashboards with many pages or modular views can become difficult and repetitive.  
-This card was built to make it easier to design reusable view components that can be visually customized and referenced from anywhere.
 
-Instead of copying entire layouts into every view, you can now embed them once and reuse them multiple times.  
-Compared to using iframes, this approach is faster, more integrated, and avoids the delay of loading a separate web page.
-
-This card was built to feel like a native part of Home Assistant – rendering views directly, without hacks or reloads.
+Instead of duplicating layouts across multiple dashboards, build reusable views once and embed them anywhere. Embedded views render natively inside Home Assistant with full visual editor support.
 
 ---
 
 ## ⚡ Features
 
-- Embed any view from the **current or another dashboard**
-- **Static mode**: pick dashboard + view directly
-- **Dynamic mode**: use an entity (`input_text`) whose state is `dashboard/view`
-- Loop guard to prevent self-embedding
-- Optionally wrap content in `ha-card`
-- **Bleed mode**: remove default padding with adjustable margins
-- Editor UI with localized labels and previews
-- Compatible with HACS for easy updates
+- Embed views from the **current or any other dashboard**, including built-in and strategy dashboards
+- **Static mode**: pick a fixed dashboard and view (`path` or numeric index, including `0` and `index-0`)
+- **Dynamic mode**: switch targets via an entity (`input_text`) holding `view` or `dashboard/view`
+- **URL Hash mode**: switch views with standard `navigate` buttons (`#kitchen`) – no helper entity needed
+- **Independent multi-card routing (`card_id`)**: control multiple areas with `#room=kitchen` and `#sidemenu=rooms`, automatic URL merging, Back/Forward support, and clean coexistence with external hash pop-ups (such as Bubble Card)
+- **Native view themes**: source view themes and dark mode stay scoped to the embedded view
+- **Card exclusions (`exclude_card_types`)**: strip duplicate cards (e.g. `custom:navbar-card`) without touching the source view
+- **Local close & reopen**: optional close button (`show_close`) and `fire-dom-event` actions
+- **Recursion guard**: blocks direct, multi-level, dynamic, hash, and cross-dashboard loops
+- **Visual editor**: localized in EN, DE, FR, ES, IT, NL, PL, plus **HACS** support
+
+![](https://github.com/redkanoon/embedded-view-card/blob/main/.github/feature-highlights.gif)
 
 ---
 
 ## 📦 Installation
 
+### HACS (Recommended)
+
+1. Open **HACS** → **⋮ Menu** → **Custom repositories** and add `https://github.com/redkanoon/embedded-view-card` as **Dashboard**.
+2. Install **Embedded View Card** and ensure the module resource is registered:
+
+```yaml
+url: /hacsfiles/embedded-view-card/embedded-view-card.js
+type: module
+```
+
 ### Manual Installation
 
-1. Download `embedded-view-card.js` into `config/www/`.
-2. Add the following to your `configuration.yaml` resources:
+1. Copy the **entire `dist/` folder contents** (`embedded-view-card.js`, `helpers.js`, `version.js`, `i18n/`) into `config/www/embedded-view-card/`.
+2. Add the resource in Home Assistant (no restart required, reload browser tab):
 
 ```yaml
-resources:
-  - url: /local/embedded-view-card.js
-    type: module
-```
-
-### HACS Installation
-
-1. Open **HACS** → **⋮ Menu** → **Custom repositories**
-2. Add the following repository as a **Dashboard** integration:
-
-```
-https://github.com/redkanoon/embedded-view-card
-```
-
-3. After adding, search for **Embedded View Card** and install it from HACS  
-4. If not added automatically, add the following to your `configuration.yaml` resources:
-
-```yaml
-resources:
-  - url: /hacsfiles/embedded-view-card/embedded-view-card.js
-    type: module
+url: /local/embedded-view-card/embedded-view-card.js?v=2.5.0
+type: module
 ```
 
 ---
@@ -73,26 +62,15 @@ resources:
 
 ![](https://github.com/redkanoon/embedded-view-card/blob/main/.github/live-editing.gif)
 
-### Static Mode – Fixed View
+### 1. Static Mode
 
 ```yaml
 type: custom:embedded-view-card
-dashboard: dashboard-main
+dashboard: dashboard-main # optional, defaults to current dashboard
 view: climate
-ha_card: true
 ```
 
-### Dynamic Mode – View from Entity
-
-#### Helper (must exist)
-
-```yaml
-input_text:
-  window_view:
-    name: window_view
-```
-
-#### Card
+### 2. Dynamic Mode (Entity)
 
 ```yaml
 type: custom:embedded-view-card
@@ -101,7 +79,7 @@ target_entity: input_text.window_view
 ha_card: false
 ```
 
-#### Action (e.g. in a button card)
+Update the helper (`kitchen`, `dashboard-rooms/kitchen`, `current/kitchen`, `0`, or `index-0`) from any button:
 
 ```yaml
 tap_action:
@@ -113,63 +91,109 @@ tap_action:
     value: dashboard-rooms/kitchen
 ```
 
-#### The following view must exist in your dashboard
+### 3. URL Hash Mode & Multiple Independent Cards
 
 ```yaml
-title: Kitchen
-path: kitchen
-type: sections
+# Main area
+type: custom:embedded-view-card
+mode: hash
+card_id: room
+default: living
+states:
+  living: { view: living }
+  kitchen: { dashboard: dashboard-rooms, view: kitchen }
+
+# Independent side menu
+type: custom:embedded-view-card
+mode: hash
+card_id: sidemenu
+default: main
+states:
+  main: { view: menu-main }
+  rooms: { view: menu-rooms }
 ```
+
+Use regular Home Assistant `navigate` buttons anywhere (including inside embedded views):
+
+```yaml
+type: button
+name: Kitchen
+tap_action:
+  action: navigate
+  navigation_path: "#room=kitchen"
+```
+
+- `#room=kitchen` updates only `room`; clicking `#sidemenu=rooms` merges automatically to `#room=kitchen&sidemenu=rooms`
+- `#sidemenu=` resets only `sidemenu` to its `default`; `#` resets all cards
+- Browser **Back / Forward** and page reloads preserve active states; external plain hashes (`#my-popup`, e.g. Bubble Card) leave named cards intact and restore parameters on close
+- Cards **without** `card_id` match plain hashes (`#kitchen`) directly; shorthand strings (`"dashboard-rooms/kitchen"`) and `hide_when_unmatched: true` are also supported
+
+### 4. Local Close & Reopen
+
+```yaml
+type: custom:embedded-view-card
+card_id: room-details
+show_close: true
+view: details
+```
+
+```yaml
+tap_action:
+  action: fire-dom-event
+  embedded_view_card:
+    card_id: room-details # optional; omit to target enclosing card
+    action: open          # or "close"
+```
+
+### 5. Hide Duplicate Cards (`exclude_card_types`)
+
+```yaml
+type: custom:embedded-view-card
+dashboard: dashboard-rooms
+view: kitchen
+exclude_card_types:
+  - custom:navbar-card
+```
+
+Only the embedded copy is filtered; the host view and source dashboard remain unchanged.
+
+### 6. Built-In & Strategy Dashboards
+
+Built-in dashboards (`home`, `map`, `energy`, `light`, `security`, `climate`, `maintenance`, `lovelace`) and custom dashboard/view strategies are supported (`map` renders as a contained `4:3` map card). Non-Lovelace system panels (e.g. Calendar, Settings) are not supported.
 
 ---
 
 ## ⚙️ Options
 
-| Option             | Type     | Description                                           | Default |
-|--------------------|----------|-------------------------------------------------------|---------|
-| `mode`             | string   | `"static"` or `"dynamic"`                             | static  |
-| `dashboard`        | string   | Dashboard path (static mode)                          | current |
-| `view`             | string   | View path (static mode)                               | —       |
-| `target_entity`    | entity   | Entity whose state provides `dashboard/view` (dynamic)| —       |
-| `ha_card`          | boolean  | Whether to wrap content in a `ha-card`                | true    |
-| `bleed`            | boolean  | Remove outer padding (only when `ha_card: false`)     | false   |
-| `bleed_inline`     | number   | Inline padding override (px)                          | 16      |
-| `bleed_block`      | number   | Block padding override (px)                           | 8       |
+| Option | Type | Description | Default |
+|--------|------|-------------|---------|
+| `mode` | string | `"static"`, `"dynamic"`, or `"hash"` | `"static"` |
+| `card_id` | string | ID for multi-card hash routing (`#<card_id>=<state>`) and `open`/`close` actions | — |
+| `dashboard` | string | Target dashboard path (`static` mode) | current |
+| `view` | string \| number | Target view path or index (`static` mode) | — |
+| `target_entity` | string | Entity holding `view` or `dashboard/view` (`dynamic` mode) | — |
+| `states` | object | Map of hash key → `{ dashboard?, view }` or `"dashboard/view"` (`hash` mode) | — |
+| `default` | string | Fallback hash key when URL hash is empty (`hash` mode) | — |
+| `hide_when_unmatched` | boolean | Hide card instead of showing a warning on unmatched hash | `false` |
+| `ha_card` | boolean | Wrap embedded content in `ha-card` | `true` |
+| `bleed` | boolean | Remove outer padding when `ha_card: false` | `false` |
+| `bleed_inline` | number | Horizontal bleed in pixels (`0–64`) | `16` |
+| `bleed_block` | number | Vertical bleed in pixels (`0–64`) | `8` |
+| `show_close` | boolean | Show local close button above the embedded view | `false` |
+| `panel_height` | number | Height in pixels for embedded panel/iframe views (min `100`) | `400` |
+| `exclude_card_types` | list | Card types removed from the embedded copy | — |
 
 ---
 
-## 🖥️ Editor Support
+## 🙏 Credits
 
-- Dropdown selection of dashboards and views
-- Dynamic entity preview and format hints
-- Localized labels (EN, DE, FR, ES, IT, NL, PL, …)
-- Warning note about recursive loop detection (not yet supported)
-
----
-
-## 🧪 Developer Notes
-
-- Uses internal components like `hui-root` and `hui-view`  
-  *(subject to change by Home Assistant core)*
-- Internal caching of WS configs for faster reloads
-- Smarter re-rendering (only when dashboard/view changes)
-- Gracefully shows error messages when view is not found or misconfigured
-
----
-
-## 🚀 Contributing
-
-Feel free to submit pull requests and suggestions.  
-Ideas for improvement:
-
-- Add safe recursive loop detection
-- Add mode "internal" where the embedded view could be changed with actions
+Special thanks to [@ziat007](https://github.com/ziat007) ([PR #13](https://github.com/redkanoon/embedded-view-card/pull/13)), [@Gifford47](https://github.com/Gifford47) ([PR #14](https://github.com/redkanoon/embedded-view-card/pull/14)), and everyone who reported issues and ideas for shaping v2.5.0.
 
 ---
 
 ## 📄 License
 
-MIT License. See [LICENSE](./LICENSE) for full details.
+MIT License. See [LICENSE](./LICENSE).
 
 ---
 

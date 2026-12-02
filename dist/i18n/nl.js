@@ -1,4 +1,3 @@
-
 const NL = {
   // card runtime
   "Missing configuration": "Ontbrekende configuratie",
@@ -6,6 +5,7 @@ const NL = {
   "View not found": "Weergave niet gevonden",
   "Error loading view": "Fout bij het laden van de weergave",
   "View not visible for this user": "Weergave niet zichtbaar voor deze gebruiker",
+  "Recursive embedding blocked": "Recursieve insluiting geblokkeerd",
 
   // editor ui
   "Mode": "Modus",
@@ -13,24 +13,36 @@ const NL = {
   "Dynamic (entity)": "Dynamisch (entiteit)",
   "Choose a dashboard": "Kies een dashboard",
   "Choose a view": "Kies een weergave",
-  "(first view by index)": "(eerste weergave op index)",
   "Target entity (state: \"dashboard/view\")": "Doel-entiteit (status: \"dashboard/view\")",
-  "Expected format": "Verwacht formaat",
-  "Examples": "Voorbeelden",
-  "(uses current dashboard)": "(gebruikt het huidige dashboard)",
-  "(interpreted as current/kitchen)": "(geïnterpreteerd als current/kitchen)",
-  "(also first view by index)": "(ook eerste weergave op index)",
   "Current value": "Huidige waarde",
   "Parsed to": "Geïnterpreteerd als",
   "invalid or empty": "ongeldig of leeg",
-  "Loading views…": "Weergaven laden…",
-  "No views found": "Geen weergaven gevonden",
   "Remove outer padding (bleed)": "Externe padding verwijderen (bleed)",
   "Bleed inline (px, left/right)": "Bleed horizontaal (px, links/rechts)",
   "Bleed block (px, top/bottom)": "Bleed verticaal (px, boven/onder)",
   "Wrap in ha-card": "Verpakken in ha-card",
-  "Card renders the chosen (or dynamic) dashboard + view.": "De kaart rendert het gekozen (of dynamische) dashboard + weergave.",
-  "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.": "Waarschuwing: detectie van loops over meerdere aanroepen is nog niet geïmplementeerd. Test geen recursieve insluitingen over meerdere aanroepen.",
+  "Recursive embeddings are blocked, including chains across dashboards.": "Recursieve insluitingen worden geblokkeerd, ook bij ketens tussen dashboards.",
+  // Additional navigation and embedding options.
+  "No matching state for hash": "Geen overeenkomende status voor hash",
+  "Hash (URL hash)": "Hash (URL-hash)",
+  "Default hash value (fallback)": "Standaard hash-waarde (fallback)",
+  "Hash key": "Hash-sleutel",
+  "Remove": "Verwijderen",
+  "(current dashboard)": "(huidige dashboard)",
+  "Add state": "Status toevoegen",
+  "Hide when no URL state matches": "Verbergen als geen URL-status overeenkomt",
+  "Close embedded view": "Ingesloten weergave sluiten",
+  "Show close button": "Sluitknop tonen",
+  "Embedding options": "Insluitingsopties",
+  "Exclude card types": "Kaarttypen uitsluiten",
+  "Card ID (optional)": "Kaart-ID (optioneel)",
+  "Hash keys must be unique and non-empty": "Hash-sleutels moeten uniek en niet leeg zijn",
+  "Panel height (px)": "Paneelhoogte (px)",
+  "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.": "Met een kaart-ID bestuur je met #kaart_id=status meerdere kaarten onafhankelijk van elkaar.",
+  "States": "Statussen",
+  "Copy hash": "Hash kopiëren",
+  "Copied": "Gekopieerd",
+  "Clear": "Wissen",
 };
 
 export default NL;

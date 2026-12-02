@@ -1,4 +1,3 @@
-
 const DE = {
   // card runtime
   "Missing configuration": "Fehlende Konfiguration",
@@ -6,6 +5,7 @@ const DE = {
   "View not found": "View nicht gefunden",
   "Error loading view": "Fehler beim Laden der View",
   "View not visible for this user": "View für diesen Benutzer nicht sichtbar",
+  "Recursive embedding blocked": "Rekursive Einbettung blockiert",
 
   // editor ui
   "Mode": "Modus",
@@ -13,24 +13,36 @@ const DE = {
   "Dynamic (entity)": "Dynamisch (Entität)",
   "Choose a dashboard": "Dashboard wählen",
   "Choose a view": "View wählen",
-  "(first view by index)": "(erste View per Index)",
   "Target entity (state: \"dashboard/view\")": "Ziel-Entität (Zustand: \"dashboard/view\")",
-  "Expected format": "Erwartetes Format",
-  "Examples": "Beispiele",
-  "(uses current dashboard)": "(nutzt aktuelles Dashboard)",
-  "(interpreted as current/kitchen)": "(entspricht current/kitchen)",
-  "(also first view by index)": "(ebenfalls erste View per Index)",
   "Current value": "Aktueller Wert",
   "Parsed to": "Ergebnis",
   "invalid or empty": "ungültig oder leer",
-  "Loading views…": "Views werden geladen…",
-  "No views found": "Keine Views gefunden",
   "Remove outer padding (bleed)": "Äußeres Padding entfernen (Bleed)",
   "Bleed inline (px, left/right)": "Bleed inline (px, links/rechts)",
   "Bleed block (px, top/bottom)": "Bleed block (px, oben/unten)",
   "Wrap in ha-card": "In ha-card einbetten",
-  "Card renders the chosen (or dynamic) dashboard + view.": "Die Karte rendert das gewählte oder dynamische Dashboard + View.",
-  "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.": "Warnung: Die Erkennung von Loops über mehrere Aufrufe ist noch nicht implementiert. Bitte keine rekursiven Einbettungen über mehrere Aufrufe testen.",
+  "Recursive embeddings are blocked, including chains across dashboards.": "Rekursive Einbettungen werden auch über mehrere Views und Dashboards hinweg blockiert.",
+  // Additional navigation and embedding options.
+  "No matching state for hash": "Kein passender Zustand für Hash",
+  "Hash (URL hash)": "Hash (URL-Hash)",
+  "Default hash value (fallback)": "Standard-Hash-Wert (Fallback)",
+  "Hash key": "Hash-Schlüssel",
+  "Remove": "Entfernen",
+  "(current dashboard)": "(aktuelles Dashboard)",
+  "Add state": "Zustand hinzufügen",
+  "Hide when no URL state matches": "Ausblenden, wenn kein URL-Zustand passt",
+  "Close embedded view": "Eingebettete Ansicht schließen",
+  "Show close button": "Schließen-Schaltfläche anzeigen",
+  "Embedding options": "Einbettungsoptionen",
+  "Exclude card types": "Kartentypen ausschließen",
+  "Card ID (optional)": "Karten-ID (optional)",
+  "Hash keys must be unique and non-empty": "Hash-Schlüssel müssen eindeutig und nicht leer sein",
+  "Panel height (px)": "Panel-Höhe (px)",
+  "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.": "Mit einer Karten-ID steuert #karten_id=zustand mehrere Karten unabhängig voneinander.",
+  "States": "Zustände",
+  "Copy hash": "Hash kopieren",
+  "Copied": "Kopiert",
+  "Clear": "Leeren",
 };
 
 export default DE;

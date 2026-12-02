@@ -1,14 +1,15 @@
+// Keep dependency URLs tied to this release to avoid mixed browser-cached modules.
 // Translation for Embedded View Card for Home Assistant
 
-import EN from "./en.js";
-import DE from "./de.js";
-import FR from "./fr.js";
-import ES from "./es.js";
-import NL from "./nl.js";
-import IT from "./it.js";
-import PL from "./pl.js";
+import EN from "./en.js?v=2.5.0";
+import DE from "./de.js?v=2.5.0";
+import FR from "./fr.js?v=2.5.0";
+import ES from "./es.js?v=2.5.0";
+import NL from "./nl.js?v=2.5.0";
+import IT from "./it.js?v=2.5.0";
+import PL from "./pl.js?v=2.5.0";
 
-const DICTS = {
+const DICTS = Object.assign(Object.create(null), {
   en: EN,
   de: DE,
   fr: FR,
@@ -16,7 +17,7 @@ const DICTS = {
   nl: NL,
   it: IT,
   pl: PL,
-};
+});
 
 function resolveLang(hass) {
   const raw =
@@ -39,8 +40,6 @@ function fmt(str, vars) {
 export function t(hass, key, vars) {
   const lang = resolveLang(hass);
   const dict = DICTS[lang] || DICTS.en;
-  const base = dict[key] ?? DICTS.en[key] ?? key;
+  const base = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (Object.prototype.hasOwnProperty.call(DICTS.en, key) ? DICTS.en[key] : key);
   return fmt(base, vars);
 }
-
-export { DICTS };

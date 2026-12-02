@@ -1,4 +1,3 @@
-
 const EN = {
   // card runtime
   "Missing configuration": "Missing configuration",
@@ -6,6 +5,7 @@ const EN = {
   "View not found": "View not found",
   "Error loading view": "Error loading view",
   "View not visible for this user": "View not visible for this user",
+  "Recursive embedding blocked": "Recursive embedding blocked",
 
   // editor ui
   "Mode": "Mode",
@@ -13,24 +13,36 @@ const EN = {
   "Dynamic (entity)": "Dynamic (entity)",
   "Choose a dashboard": "Choose a dashboard",
   "Choose a view": "Choose a view",
-  "(first view by index)": "(first view by index)",
   "Target entity (state: \"dashboard/view\")": "Target entity (state: \"dashboard/view\")",
-  "Expected format": "Expected format",
-  "Examples": "Examples",
-  "(uses current dashboard)": "(uses current dashboard)",
-  "(interpreted as current/kitchen)": "(interpreted as current/kitchen)",
-  "(also first view by index)": "(also first view by index)",
   "Current value": "Current value",
   "Parsed to": "Parsed to",
   "invalid or empty": "invalid or empty",
-  "Loading views…": "Loading views…",
-  "No views found": "No views found",
   "Remove outer padding (bleed)": "Remove outer padding (bleed)",
   "Bleed inline (px, left/right)": "Bleed inline (px, left/right)",
   "Bleed block (px, top/bottom)": "Bleed block (px, top/bottom)",
   "Wrap in ha-card": "Wrap in ha-card",
-  "Card renders the chosen (or dynamic) dashboard + view.": "Card renders the chosen (or dynamic) dashboard + view.",
-  "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.": "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.",
+  "Recursive embeddings are blocked, including chains across dashboards.": "Recursive embeddings are blocked, including chains across dashboards.",
+  // Additional navigation and embedding options.
+  "No matching state for hash": "No matching state for hash",
+  "Hash (URL hash)": "Hash (URL hash)",
+  "Default hash value (fallback)": "Default hash value (fallback)",
+  "Hash key": "Hash key",
+  "Remove": "Remove",
+  "(current dashboard)": "(current dashboard)",
+  "Add state": "Add state",
+  "Hide when no URL state matches": "Hide when no URL state matches",
+  "Close embedded view": "Close embedded view",
+  "Show close button": "Show close button",
+  "Embedding options": "Embedding options",
+  "Exclude card types": "Exclude card types",
+  "Card ID (optional)": "Card ID (optional)",
+  "Hash keys must be unique and non-empty": "Hash keys must be unique and non-empty",
+  "Panel height (px)": "Panel height (px)",
+  "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.": "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.",
+  "States": "States",
+  "Copy hash": "Copy hash",
+  "Copied": "Copied",
+  "Clear": "Clear",
 };
 
 export default EN;

@@ -1,4 +1,3 @@
-
 const PL = {
   // card runtime
   "Missing configuration": "Brak konfiguracji",
@@ -6,6 +5,7 @@ const PL = {
   "View not found": "Nie znaleziono widoku",
   "Error loading view": "Błąd podczas wczytywania widoku",
   "View not visible for this user": "Widok niewidoczny dla tego użytkownika",
+  "Recursive embedding blocked": "Zablokowano rekurencyjne osadzanie",
 
   // editor ui
   "Mode": "Tryb",
@@ -13,24 +13,36 @@ const PL = {
   "Dynamic (entity)": "Dynamiczny (encja)",
   "Choose a dashboard": "Wybierz pulpit",
   "Choose a view": "Wybierz widok",
-  "(first view by index)": "(pierwszy widok wg indeksu)",
   "Target entity (state: \"dashboard/view\")": "Docelowa encja (stan: \"dashboard/view\")",
-  "Expected format": "Oczekiwany format",
-  "Examples": "Przykłady",
-  "(uses current dashboard)": "(używa bieżącego pulpitu)",
-  "(interpreted as current/kitchen)": "(zinterpretowano jako current/kitchen)",
-  "(also first view by index)": "(również pierwszy widok wg indeksu)",
   "Current value": "Bieżąca wartość",
   "Parsed to": "Zinterpretowano jako",
   "invalid or empty": "nieprawidłowy lub pusty",
-  "Loading views…": "Ładowanie widoków…",
-  "No views found": "Nie znaleziono widoków",
   "Remove outer padding (bleed)": "Usuń zewnętrzny padding (bleed)",
   "Bleed inline (px, left/right)": "Bleed poziomy (px, lewa/prawa)",
   "Bleed block (px, top/bottom)": "Bleed pionowy (px, góra/dół)",
   "Wrap in ha-card": "Zawijaj w ha-card",
-  "Card renders the chosen (or dynamic) dashboard + view.": "Karta renderuje wybrany (lub dynamiczny) pulpit i widok.",
-  "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.": "Ostrzeżenie: wykrywanie pętli między wieloma wywołaniami nie jest jeszcze zaimplementowane. Nie testuj rekurencyjnych osadzeń w wielu wywołaniach.",
+  "Recursive embeddings are blocked, including chains across dashboards.": "Rekurencyjne osadzanie jest blokowane, również w łańcuchach między pulpitami.",
+  // Additional navigation and embedding options.
+  "No matching state for hash": "Brak pasującego stanu dla hasha",
+  "Hash (URL hash)": "Hash (hash URL)",
+  "Default hash value (fallback)": "Domyślna wartość hasha (fallback)",
+  "Hash key": "Klucz hasha",
+  "Remove": "Usuń",
+  "(current dashboard)": "(bieżący pulpit)",
+  "Add state": "Dodaj stan",
+  "Hide when no URL state matches": "Ukryj, gdy żaden stan URL nie pasuje",
+  "Close embedded view": "Zamknij osadzony widok",
+  "Show close button": "Pokaż przycisk zamykania",
+  "Embedding options": "Opcje osadzania",
+  "Exclude card types": "Wyklucz typy kart",
+  "Card ID (optional)": "ID karty (opcjonalnie)",
+  "Hash keys must be unique and non-empty": "Klucze hasha muszą być unikalne i niepuste",
+  "Panel height (px)": "Wysokość panelu (px)",
+  "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.": "Z ID karty użyj #id_karty=stan, aby sterować wieloma kartami niezależnie.",
+  "States": "Stany",
+  "Copy hash": "Kopiuj hash",
+  "Copied": "Skopiowano",
+  "Clear": "Wyczyść",
 };
 
 export default PL;

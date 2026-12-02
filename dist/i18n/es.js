@@ -1,4 +1,3 @@
-
 const ES = {
   // card runtime
   "Missing configuration": "Falta la configuración",
@@ -6,6 +5,7 @@ const ES = {
   "View not found": "Vista no encontrada",
   "Error loading view": "Error al cargar la vista",
   "View not visible for this user": "Vista no visible para este usuario",
+  "Recursive embedding blocked": "Incrustación recursiva bloqueada",
 
   // editor ui
   "Mode": "Modo",
@@ -13,24 +13,36 @@ const ES = {
   "Dynamic (entity)": "Dinámico (entidad)",
   "Choose a dashboard": "Elegir un panel",
   "Choose a view": "Elegir una vista",
-  "(first view by index)": "(primera vista por índice)",
   "Target entity (state: \"dashboard/view\")": "Entidad destino (estado: \"dashboard/view\")",
-  "Expected format": "Formato esperado",
-  "Examples": "Ejemplos",
-  "(uses current dashboard)": "(usa el panel actual)",
-  "(interpreted as current/kitchen)": "(interpretado como current/kitchen)",
-  "(also first view by index)": "(también primera vista por índice)",
   "Current value": "Valor actual",
   "Parsed to": "Interpretado como",
   "invalid or empty": "no válido o vacío",
-  "Loading views…": "Cargando vistas…",
-  "No views found": "No se encontraron vistas",
   "Remove outer padding (bleed)": "Eliminar el relleno externo (bleed)",
   "Bleed inline (px, left/right)": "Bleed horizontal (px, izquierda/derecha)",
   "Bleed block (px, top/bottom)": "Bleed vertical (px, arriba/abajo)",
   "Wrap in ha-card": "Envolver en ha-card",
-  "Card renders the chosen (or dynamic) dashboard + view.": "La tarjeta renderiza el panel y la vista elegidos (o dinámicos).",
-  "Warning: cross-call loop detection is not implemented yet. Do not test recursive embeddings across multiple calls.": "Advertencia: la detección de bucles entre múltiples llamadas aún no está implementada. No pruebe incrustaciones recursivas a través de múltiples llamadas.",
+  "Recursive embeddings are blocked, including chains across dashboards.": "Las incrustaciones recursivas se bloquean, incluidas las cadenas entre paneles.",
+  // Additional navigation and embedding options.
+  "No matching state for hash": "No hay estado coincidente para el hash",
+  "Hash (URL hash)": "Hash (hash URL)",
+  "Default hash value (fallback)": "Valor de hash predeterminado (respaldo)",
+  "Hash key": "Clave de hash",
+  "Remove": "Eliminar",
+  "(current dashboard)": "(panel actual)",
+  "Add state": "Añadir estado",
+  "Hide when no URL state matches": "Ocultar si no coincide ningún estado de URL",
+  "Close embedded view": "Cerrar vista incrustada",
+  "Show close button": "Mostrar botón de cierre",
+  "Embedding options": "Opciones de incrustación",
+  "Exclude card types": "Excluir tipos de tarjeta",
+  "Card ID (optional)": "ID de tarjeta (opcional)",
+  "Hash keys must be unique and non-empty": "Las claves hash deben ser únicas y no estar vacías",
+  "Panel height (px)": "Altura del panel (px)",
+  "With a Card ID, use #card_id=state in navigation buttons to control multiple cards independently.": "Con un ID de tarjeta, usa #id_tarjeta=estado para controlar varias tarjetas de forma independiente.",
+  "States": "Estados",
+  "Copy hash": "Copiar hash",
+  "Copied": "Copiado",
+  "Clear": "Borrar",
 };
 
 export default ES;
