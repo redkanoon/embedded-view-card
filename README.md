@@ -52,7 +52,7 @@ type: module
 2. Add the resource in Home Assistant (no restart required, reload browser tab):
 
 ```yaml
-url: /local/embedded-view-card/embedded-view-card.js?v=2.5.0
+url: /local/embedded-view-card/embedded-view-card.js?v=2.5.1
 type: module
 ```
 
@@ -180,7 +180,7 @@ Built-in dashboards (`home`, `map`, `energy`, `light`, `security`, `climate`, `m
 | `bleed_inline` | number | Horizontal bleed in pixels (`0–64`) | `16` |
 | `bleed_block` | number | Vertical bleed in pixels (`0–64`) | `8` |
 | `show_close` | boolean | Show local close button above the embedded view | `false` |
-| `panel_height` | number | Height in pixels for embedded panel/iframe views (min `100`) | `400` |
+| `panel_height` | number | Optional fixed height in pixels for embedded panel views (`iframe` panels default to `400`) | `auto` |
 | `exclude_card_types` | list | Card types removed from the embedded copy | — |
 
 ---

@@ -92,6 +92,13 @@ export function normalizeConfig(config = {}) {
   if (out.show_close === false) delete out.show_close;
   if (out.hide_when_unmatched === false) delete out.hide_when_unmatched;
   if (out.default === undefined || out.default === null || (typeof out.default === "string" && !out.default.trim())) delete out.default;
+  if (out.panel_height !== undefined && out.panel_height !== null && out.panel_height !== "") {
+    const height = Number(out.panel_height);
+    if (Number.isFinite(height) && height > 0) out.panel_height = height;
+    else delete out.panel_height;
+  } else {
+    delete out.panel_height;
+  }
   if (out.mode === "dynamic") {
     if (entity) out.target_entity = entity;
     delete out.dashboard;

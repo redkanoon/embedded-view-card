@@ -2,9 +2,9 @@
 // Embedded View Card for Home Assistant
 // Allows embedding another view into a card
 
-import { VERSION } from "./version.js?v=2.5.0";
-import { t as i18n } from "./i18n/index.js?v=2.5.0";
-import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.0";
+import { VERSION } from "./version.js?v=2.5.1";
+import { t as i18n } from "./i18n/index.js?v=2.5.1";
+import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.1";
 
 // Keep ancestry local to each rendered branch, including across shadow roots.
 const embeddedViewContexts = new WeakMap();
@@ -287,10 +287,10 @@ class EmbeddedViewCard extends HTMLElement {
         generated = { ...view, type: "panel", cards: [{ type: "map", show_all: true, auto_fit: true }] };
       }
     }
-    if (generated.type === "panel" && generated.cards?.some((card) => card.type === "map")) {
+    if ((generated.type === "panel" || generated.panel === true) && generated.cards?.some((card) => card.type === "map")) {
       // The fullscreen map overview uses a top-layer drawer that cannot be contained.
       // Keep its native map card and data, but use the regular embedded-card layout.
-      const { strategy: _, ...config } = generated;
+      const { strategy: _, panel: __, ...config } = generated;
       return { ...config, type: "masonry", cards: generated.cards.map((card) =>
         card.type === "map" ? { ...card, aspect_ratio: card.aspect_ratio || "4:3" } : card) };
     }
@@ -298,12 +298,18 @@ class EmbeddedViewCard extends HTMLElement {
   }
 
   _applyPanelLayout(view) {
-    const panel = view?.type === "panel" || ["map", "iframe"].includes(view?.strategy?.type);
+    const panel = view?.type === "panel" || view?.panel === true || ["map", "iframe"].includes(view?.strategy?.type);
     const configured = Number(this._config.panel_height);
-    this._inner.style.height = panel ? (Number.isFinite(configured) && configured >= 100 ? configured : 400) + "px" : "";
+    const hasConfiguredHeight = Number.isFinite(configured) && configured > 0;
+    const isViewportPanel = view?.strategy?.type === "iframe" ||
+      (panel && Array.isArray(view?.cards) && view.cards.length === 1 &&
+        ["iframe", "webpage"].includes(view.cards[0]?.type));
+    const fixedHeight = panel && (hasConfiguredHeight || isViewportPanel);
+
+    this._inner.style.height = fixedHeight ? (hasConfiguredHeight ? configured : 400) + "px" : "";
     this._inner.style.position = panel ? "relative" : "";
-    this._inner.style.contain = panel ? "layout paint" : "";
-    this._inner.style.overflow = panel ? "hidden" : "";
+    this._inner.style.contain = fixedHeight ? "layout paint" : (panel ? "layout" : "");
+    this._inner.style.overflow = fixedHeight ? "hidden" : "";
     for (const side of ["left", "right", "bottom"]) {
       const property = "--view-container-inset-" + side;
       if (panel) this._inner.style.setProperty(property, "0px");
@@ -311,7 +317,7 @@ class EmbeddedViewCard extends HTMLElement {
     }
     if (this._activeViewElement) {
       this._activeViewElement.style.display = panel ? "block" : "contents";
-      this._activeViewElement.style.height = panel ? "100%" : "";
+      this._activeViewElement.style.height = fixedHeight ? "100%" : "";
     }
     return panel;
   }
@@ -764,6 +770,14 @@ const EDITOR_STYLES = `
   }
   .evc-input.evc-pad-1 {
     padding-right: 32px;
+  }
+  .evc-input[type="number"].evc-pad-1::-webkit-inner-spin-button,
+  .evc-input[type="number"].evc-pad-1::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .evc-input[type="number"].evc-pad-1 {
+    -moz-appearance: textfield;
   }
   .evc-input.evc-pad-2 {
     padding-right: 54px;
@@ -1810,10 +1824,16 @@ class EmbeddedViewCardEditor extends HTMLElement {
     }
 
     this._checkbox(options, "Show close button", this._config.show_close === true, (show_close) => this._commit({ show_close }));
-    this._field(options, "Panel height (px)", this._config.panel_height ?? 400, (value) => {
-      const height = Number(value);
-      if (Number.isFinite(height) && height >= 100) this._commit({ panel_height: height });
-    }, { type: "number", min: 100, max: 2000 });
+    const commitPanelHeight = (value) => {
+      const trimmed = String(value).trim();
+      if (!trimmed) { this._commit({ panel_height: undefined }); return; }
+      const height = Number(trimmed);
+      if (Number.isFinite(height) && height > 0) this._commit({ panel_height: height });
+      else if (Number.isFinite(height) && height <= 0) this._commit({ panel_height: undefined });
+    };
+    const panelHeightField = this._field(options, "Panel height (px)", this._config.panel_height ?? "",
+      commitPanelHeight, { type: "number", min: 0, max: 4000, placeholder: "auto", clearable: true });
+    panelHeightField.input.addEventListener("input", () => commitPanelHeight(panelHeightField.input.value));
     this._field(options, "Exclude card types", (Array.isArray(this._config.exclude_card_types) ? this._config.exclude_card_types : []).join(", "),
       (value) => this._commit({ exclude_card_types: value.split(",").map((item) => item.trim()).filter(Boolean) }),
       { placeholder: "custom:navbar-card", clearable: true });
