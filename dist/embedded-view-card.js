@@ -2,12 +2,55 @@
 // Embedded View Card for Home Assistant
 // Allows embedding another view into a card
 
-import { VERSION } from "./version.js?v=2.5.1";
-import { t as i18n } from "./i18n/index.js?v=2.5.1";
-import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.1";
+import { VERSION } from "./version.js?v=2.5.2";
+import { t as i18n } from "./i18n/index.js?v=2.5.2";
+import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.2";
 
 // Keep ancestry local to each rendered branch, including across shadow roots.
 const embeddedViewContexts = new WeakMap();
+
+const LAYOUT_BLEED_CSS = {
+  inline: Object.assign(Object.create(null), {
+    "hui-sections-view":
+      ".wrapper { padding-inline: 0 !important; max-width: none !important; box-sizing: border-box !important; }",
+    "hui-masonry-view":
+      "#columns { margin-inline: 0 !important; }\n" +
+      ".column { max-width: none !important; }\n" +
+      ".column:first-child > :not([hidden]) { margin-inline-start: 0 !important; }\n" +
+      ".column:last-child > :not([hidden]) { margin-inline-end: 0 !important; }",
+    "hui-sidebar-view":
+      ".container { margin-inline: 0 !important; }\n" +
+      ".container > #main > :not([hidden]) { margin-inline-start: 0 !important; }\n" +
+      ".container > #main:not(:has(~ #sidebar > *)) > :not([hidden]) { margin-inline-end: 0 !important; }\n" +
+      ".container > #sidebar > :not([hidden]) { margin-inline-end: 0 !important; }",
+  }),
+  block: Object.assign(Object.create(null), {
+    "hui-sections-view":
+      ".wrapper.top-margin { margin-top: 0 !important; }\n" +
+      "hui-view-header { padding-top: 0 !important; }\n" +
+      ".container { padding-block: 0 !important; }",
+    "hui-masonry-view":
+      ":host { padding-top: 0 !important; }\n" +
+      ".column > :not([hidden]):first-child { margin-top: 0 !important; }\n" +
+      ".column > :not([hidden]):last-child { margin-bottom: 0 !important; }",
+    "hui-sidebar-view":
+      ":host { padding-top: 0 !important; }\n" +
+      ".container > div > :not([hidden]):first-child { margin-top: 0 !important; }\n" +
+      ".container > div > :not([hidden]):last-child { margin-bottom: 0 !important; }",
+  }),
+};
+const layoutBleedSheets = new Map();
+function getLayoutBleedSheet(tag, axis) {
+  const css = LAYOUT_BLEED_CSS[axis]?.[tag];
+  if (!css || typeof CSSStyleSheet === "undefined") return null;
+  const key = axis + ":" + tag;
+  if (!layoutBleedSheets.has(key)) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    layoutBleedSheets.set(key, sheet);
+  }
+  return layoutBleedSheets.get(key);
+}
 
 // Coordinate independent keyed URL hash parameters (#card_id=state) across cards on the same view.
 const connectedHashCards = new Set();
@@ -136,6 +179,9 @@ class EmbeddedViewCard extends HTMLElement {
     });
     this._waitForTasks = new Set();
     this._dismissedKey = null;
+    this._autoBleedInline = false;
+    this._autoBleedBlock = false;
+    this._layoutObserver = null;
     this._onLocationChange = this._onLocationChange.bind(this);
     this._onCardAction = this._onCardAction.bind(this);
     this._resizeObserver = new ResizeObserver(() => this._updateNarrow());
@@ -175,6 +221,7 @@ class EmbeddedViewCard extends HTMLElement {
     for (const event of ["hashchange", "popstate", "location-changed"]) window.removeEventListener(event, this._onLocationChange);
     window.removeEventListener("ll-custom", this._onCardAction);
     this._resizeObserver.disconnect();
+    this._clearLayoutObserver();
     this._dashboardLoader.disconnect();
     for (const task of [...this._waitForTasks]) task.cancel();
     this._waitingForRoot = false;
@@ -215,7 +262,33 @@ class EmbeddedViewCard extends HTMLElement {
     if (this._hass) this.hass = this._hass;
   }
 
+  _clearLayoutObserver() {
+    this._layoutObserver?.disconnect();
+    this._layoutObserver = null;
+  }
+
+  _applyLayoutBleed() {
+    const view = this._activeViewElement;
+    const layout = view?._layoutElement ||
+      view?.querySelector?.("hui-sections-view, hui-masonry-view, hui-sidebar-view") ||
+      view?.shadowRoot?.querySelector?.("hui-sections-view, hui-masonry-view, hui-sidebar-view");
+    const root = layout?.shadowRoot;
+    if (!root || !Array.isArray(root.adoptedStyleSheets)) return false;
+    let sheets = root.adoptedStyleSheets;
+    let changed = false;
+    for (const [axis, enabled] of [["inline", this._autoBleedInline], ["block", this._autoBleedBlock]]) {
+      const sheet = getLayoutBleedSheet(layout.localName, axis);
+      if (!sheet) continue;
+      const present = sheets.includes(sheet);
+      if (enabled && !present) { sheets = [...sheets, sheet]; changed = true; }
+      else if (!enabled && present) { sheets = sheets.filter((item) => item !== sheet); changed = true; }
+    }
+    if (changed) root.adoptedStyleSheets = sheets;
+    return true;
+  }
+
   _hideView() {
+    this._clearLayoutObserver();
     this._invalidateRender();
     this._activeViewElement = null;
     this._inner.replaceChildren();
@@ -325,6 +398,7 @@ class EmbeddedViewCard extends HTMLElement {
   _updateNarrow() {
     if (!this._activeViewElement) return;
     this._applyPanelLayout(this._activeViewElement._config || this._activeViewElement.viewConfig);
+    if (this._applyLayoutBleed()) this._clearLayoutObserver();
     const width = this._inner.getBoundingClientRect().width;
     this._activeViewElement.narrow = width > 0 ? width < 600 : Boolean(getHuiRoot()?.narrow);
   }
@@ -345,8 +419,6 @@ class EmbeddedViewCard extends HTMLElement {
       // style
       ha_card: true,
       bleed: false,
-      bleed_inline: 16,
-      bleed_block: 8,
       ...normalizeConfig(config),
     };
 
@@ -375,10 +447,12 @@ class EmbeddedViewCard extends HTMLElement {
 
     // bleed (only without ha-card)
     const bleedOn = this._config.ha_card === false && this._config.bleed === true;
-    const bleedInline = Number.isFinite(this._config.bleed_inline) ? this._config.bleed_inline : 16;
-    const bleedBlock = Number.isFinite(this._config.bleed_block) ? this._config.bleed_block : 8;
-    this._inner.style.marginInline = bleedOn ? `-${bleedInline}px` : "0";
-    this._inner.style.marginBlock  = bleedOn ? `-${bleedBlock}px` : "0";
+    const hasInline = Number.isFinite(this._config.bleed_inline);
+    const hasBlock = Number.isFinite(this._config.bleed_block);
+    this._autoBleedInline = bleedOn && !hasInline;
+    this._autoBleedBlock = bleedOn && !hasBlock;
+    this._inner.style.marginInline = bleedOn && hasInline ? `-${this._config.bleed_inline}px` : "0";
+    this._inner.style.marginBlock  = bleedOn && hasBlock ? `-${this._config.bleed_block}px` : "0";
 
     if (this._config.show_close) {
       const close = document.createElement("button");
@@ -501,6 +575,7 @@ class EmbeddedViewCard extends HTMLElement {
 
   // Resolve the actual view before checking its canonical identity against this branch.
   async _renderTarget(dashboardPath, viewPath, context, generation, key) {
+    this._clearLayoutObserver();
     const external = dashboardPath !== context.dashboard;
     let lovelace = context.lovelace;
     if (external) {
@@ -573,6 +648,12 @@ class EmbeddedViewCard extends HTMLElement {
 
     this._inner.replaceChildren(huiview);
     this._activeViewElement = huiview;
+    if ((this._autoBleedInline || this._autoBleedBlock) && !this._applyLayoutBleed()) {
+      this._layoutObserver = new MutationObserver(() => {
+        if (this._applyLayoutBleed()) this._clearLayoutObserver();
+      });
+      this._layoutObserver.observe(huiview.shadowRoot || huiview, { childList: true, subtree: true });
+    }
     const complete = huiview._initialRenderComplete || huiview.initialRenderComplete;
     if (complete?.then) complete.then(() => {
       if (this.isConnected && this._activeViewElement === huiview) this._updateNarrow();
@@ -652,6 +733,7 @@ class EmbeddedViewCard extends HTMLElement {
 
   // Invalidate pending work and render labels as text, including user-supplied view paths.
   _showError(msg) {
+    this._clearLayoutObserver();
     this._invalidateRender();
     if (this._frame) this._frame.style.display = "block";
     this._inner.theme = undefined;
@@ -1812,12 +1894,19 @@ class EmbeddedViewCardEditor extends HTMLElement {
       if (this._config.bleed) {
         const bleedGrid = document.createElement("div");
         bleedGrid.className = "evc-grid-2";
-        for (const [key, label, fallback] of [
-          ["bleed_inline", "Bleed inline (px, left/right)", 16], ["bleed_block", "Bleed block (px, top/bottom)", 8],
-        ]) this._field(bleedGrid, label, this._config[key] ?? fallback, (value) => {
-          const number = Number(value);
-          if (Number.isFinite(number) && number >= 0 && number <= 64) this._commit({ [key]: number });
-        }, { type: "number", min: 0, max: 64 });
+        for (const [key, label] of [
+          ["bleed_inline", "Bleed inline (px, left/right)"], ["bleed_block", "Bleed block (px, top/bottom)"],
+        ]) {
+          const commitBleed = (value) => {
+            const trimmed = String(value).trim();
+            if (!trimmed) { this._commit({ [key]: undefined }); return; }
+            const number = Number(trimmed);
+            if (Number.isFinite(number) && number >= 0 && number <= 64) this._commit({ [key]: number });
+          };
+          const bleedField = this._field(bleedGrid, label, this._config[key] ?? "", commitBleed,
+            { type: "number", min: 0, max: 64, placeholder: "auto", clearable: true });
+          bleedField.input.addEventListener("input", () => commitBleed(bleedField.input.value));
+        }
         bleedGroup.append(bleedGrid);
       }
       options.append(bleedGroup);

@@ -28,7 +28,7 @@ Instead of duplicating layouts across multiple dashboards, build reusable views 
 - **Card exclusions (`exclude_card_types`)**: strip duplicate cards (e.g. `custom:navbar-card`) without touching the source view
 - **Local close & reopen**: optional close button (`show_close`) and `fire-dom-event` actions
 - **Recursion guard**: blocks direct, multi-level, dynamic, hash, and cross-dashboard loops
-- **Visual editor**: localized in EN, DE, FR, ES, IT, NL, PL, plus **HACS** support
+- **Visual editor**: localized in EN, DE, FR, ES, IT, NL, PL, plus **Home Assistant Marketplace (formerly HACS)** support
 
 ![](https://github.com/redkanoon/embedded-view-card/blob/main/.github/feature-highlights.gif)
 
@@ -36,9 +36,9 @@ Instead of duplicating layouts across multiple dashboards, build reusable views 
 
 ## 📦 Installation
 
-### HACS (Recommended)
+### Home Assistant Marketplace / HACS (Recommended)
 
-1. Open **HACS** → **⋮ Menu** → **Custom repositories** and add `https://github.com/redkanoon/embedded-view-card` as **Dashboard**.
+1. Open **Settings → Marketplace** (or **HACS** on older Home Assistant versions) → **⋮ Menu** → **Custom repositories** and add `https://github.com/redkanoon/embedded-view-card` as **Dashboard**.
 2. Install **Embedded View Card** and ensure the module resource is registered:
 
 ```yaml
@@ -52,7 +52,7 @@ type: module
 2. Add the resource in Home Assistant (no restart required, reload browser tab):
 
 ```yaml
-url: /local/embedded-view-card/embedded-view-card.js?v=2.5.1
+url: /local/embedded-view-card/embedded-view-card.js?v=2.5.2
 type: module
 ```
 
@@ -176,9 +176,9 @@ Built-in dashboards (`home`, `map`, `energy`, `light`, `security`, `climate`, `m
 | `default` | string | Fallback hash key when URL hash is empty (`hash` mode) | — |
 | `hide_when_unmatched` | boolean | Hide card instead of showing a warning on unmatched hash | `false` |
 | `ha_card` | boolean | Wrap embedded content in `ha-card` | `true` |
-| `bleed` | boolean | Remove outer padding when `ha_card: false` | `false` |
-| `bleed_inline` | number | Horizontal bleed in pixels (`0–64`) | `16` |
-| `bleed_block` | number | Vertical bleed in pixels (`0–64`) | `8` |
+| `bleed` | boolean | Remove outer view padding when `ha_card: false` (automatic per layout, responsive across desktop & mobile) | `false` |
+| `bleed_inline` | number | Optional manual horizontal negative margin in pixels (`0–64`); leave empty for automatic layout bleed | `auto` |
+| `bleed_block` | number | Optional manual vertical negative margin in pixels (`0–64`); leave empty for automatic layout bleed | `auto` |
 | `show_close` | boolean | Show local close button above the embedded view | `false` |
 | `panel_height` | number | Optional fixed height in pixels for embedded panel views (`iframe` panels default to `400`) | `auto` |
 | `exclude_card_types` | list | Card types removed from the embedded copy | — |

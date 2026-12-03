@@ -99,6 +99,15 @@ export function normalizeConfig(config = {}) {
   } else {
     delete out.panel_height;
   }
+  for (const key of ["bleed_inline", "bleed_block"]) {
+    if (out[key] !== undefined && out[key] !== null && out[key] !== "") {
+      const value = Number(out[key]);
+      if (Number.isFinite(value) && value >= 0 && value <= 64) out[key] = value;
+      else delete out[key];
+    } else {
+      delete out[key];
+    }
+  }
   if (out.mode === "dynamic") {
     if (entity) out.target_entity = entity;
     delete out.dashboard;
