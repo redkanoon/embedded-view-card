@@ -179,50 +179,100 @@ export function withTimeout(promise, timeout, message) {
   ]).finally(() => clearTimeout(timer));
 }
 
+const lovelaceUpdateHubs = new WeakMap();
+
+function subscribeLovelaceUpdated(connection, listener) {
+  if (typeof connection?.subscribeEvents !== "function") return null;
+  let hub = lovelaceUpdateHubs.get(connection);
+  if (!hub) {
+    const listeners = new Set();
+    hub = { listeners, pending: null };
+    const pending = connection.subscribeEvents((event) => {
+      const urlPath = event?.data?.url_path || "lovelace";
+      for (const cb of [...listeners]) {
+        try { cb(urlPath); } catch (_) {}
+      }
+    }, "lovelace_updated");
+    hub.pending = pending;
+    if (pending?.catch) {
+      pending.catch(() => {
+        if (lovelaceUpdateHubs.get(connection) === hub) lovelaceUpdateHubs.delete(connection);
+      });
+    }
+    lovelaceUpdateHubs.set(connection, hub);
+  }
+  hub.listeners.add(listener);
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    hub.listeners.delete(listener);
+    if (!hub.listeners.size) {
+      if (lovelaceUpdateHubs.get(connection) === hub) lovelaceUpdateHubs.delete(connection);
+      const pending = hub.pending;
+      hub.pending = null;
+      if (typeof pending === "function") {
+        try { pending(); } catch (_) {}
+      } else if (pending?.then) {
+        pending.then((unsub) => { if (typeof unsub === "function") unsub(); }).catch(() => {});
+      }
+    }
+  };
+}
+
 export class DashboardConfigLoader {
   constructor(onUpdate = null) {
     this.cache = new Map();
+    this._strategyDashboards = new Set();
+    this._registryDependencies = null;
     this.revision = 0;
     this._onUpdate = onUpdate;
     this._subscribedConnection = null;
     this._unsubscribe = null;
   }
 
-  disconnect() {
-    const pending = this._unsubscribe;
+  _unsubscribeEvents() {
+    const unsub = this._unsubscribe;
     this._subscribedConnection = null;
     this._unsubscribe = null;
-    if (pending?.then) {
-      pending.then((unsub) => { if (typeof unsub === "function") unsub(); }).catch(() => {});
-    }
+    if (typeof unsub === "function") unsub();
   }
 
-  setHass(hass) {
-    const dependencies = [hass?.entities, hass?.devices, hass?.areas, hass?.floors, hass?.panels, hass?.user?.id, hass?.connection];
+  disconnect() {
+    this._unsubscribeEvents();
+    this.hass = null;
+  }
+
+  setHass(hass, { subscribe = true } = {}) {
+    const dependencies = [hass?.panels, hass?.user?.id, hass?.connection];
     if (this.dependencies && dependencies.some((value, index) => value !== this.dependencies[index])) {
       this.cache.clear();
+      this._strategyDashboards.clear();
       this.revision += 1;
     }
     this.dependencies = dependencies;
+
+    const registryDependencies = [hass?.entities, hass?.devices, hass?.areas, hass?.floors];
+    if (this._registryDependencies && registryDependencies.some((value, index) => value !== this._registryDependencies[index])) {
+      for (const urlPath of this._strategyDashboards) this.cache.delete(urlPath);
+      this._strategyDashboards.clear();
+    }
+    this._registryDependencies = registryDependencies;
+
     this.hass = hass;
-    const connection = hass?.connection || null;
+    const connection = subscribe ? (hass?.connection || null) : null;
     if (connection !== this._subscribedConnection) {
-      this.disconnect();
-      if (typeof connection?.subscribeEvents === "function") {
-        this._subscribedConnection = connection;
-        const pending = connection.subscribeEvents((event) => {
-          const urlPath = event?.data?.url_path || "lovelace";
+      this._unsubscribeEvents();
+      if (connection) {
+        const unsub = subscribeLovelaceUpdated(connection, (urlPath) => {
           this.cache.delete(urlPath);
-          this.revision += 1;
+          this._strategyDashboards.delete(urlPath);
           this._onUpdate?.(urlPath);
-        }, "lovelace_updated");
-        this._unsubscribe = pending;
-        pending.catch(() => {
-          if (this._unsubscribe === pending) {
-            this._subscribedConnection = null;
-            this._unsubscribe = null;
-          }
         });
+        if (unsub) {
+          this._subscribedConnection = connection;
+          this._unsubscribe = unsub;
+        }
       }
     }
   }
@@ -270,7 +320,10 @@ export class DashboardConfigLoader {
         }
       }
     }
-    if (config?.strategy) config = await this._generate(config, hass, urlPath);
+    if (config?.strategy) {
+      this._strategyDashboards.add(urlPath);
+      config = await this._generate(config, hass, urlPath);
+    }
     if (!Array.isArray(config?.views)) throw new Error("The dashboard has no views");
     return config;
   }
@@ -280,12 +333,18 @@ export class DashboardConfigLoader {
     // This internal bridge is feature-detected; unsupported frontends get a bounded error.
     const bridge = document.createElement("ha-panel-lovelace");
     if (typeof bridge._regenerateStrategyConfig === "function") {
-      bridge.panel = { url_path: urlPath, component_name: "lovelace", config: { mode: "storage" } };
-      bridge.hass = hass;
-      bridge.lovelace = { rawConfig, editMode: false };
-      await withTimeout(bridge._regenerateStrategyConfig(), 10000, "Dashboard strategy generation timed out");
-      if (Array.isArray(bridge.lovelace?.config?.views)) return bridge.lovelace.config;
-      throw new Error("The installed frontend could not generate this dashboard strategy");
+      try {
+        bridge.panel = { url_path: urlPath, component_name: "lovelace", config: { mode: "storage" } };
+        bridge.hass = hass;
+        bridge.lovelace = { rawConfig, editMode: false };
+        await withTimeout(bridge._regenerateStrategyConfig(), 10000, "Dashboard strategy generation timed out");
+        if (Array.isArray(bridge.lovelace?.config?.views)) return bridge.lovelace.config;
+        throw new Error("The installed frontend could not generate this dashboard strategy");
+      } finally {
+        bridge.hass = undefined;
+        bridge.lovelace = undefined;
+        bridge.panel = undefined;
+      }
     }
 
     const type = rawConfig.strategy?.type;

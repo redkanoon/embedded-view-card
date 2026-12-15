@@ -1,13 +1,13 @@
 // Keep dependency URLs tied to this release to avoid mixed browser-cached modules.
 // Translation for Embedded View Card for Home Assistant
 
-import EN from "./en.js?v=2.5.2";
-import DE from "./de.js?v=2.5.2";
-import FR from "./fr.js?v=2.5.2";
-import ES from "./es.js?v=2.5.2";
-import NL from "./nl.js?v=2.5.2";
-import IT from "./it.js?v=2.5.2";
-import PL from "./pl.js?v=2.5.2";
+import EN from "./en.js?v=2.5.3";
+import DE from "./de.js?v=2.5.3";
+import FR from "./fr.js?v=2.5.3";
+import ES from "./es.js?v=2.5.3";
+import NL from "./nl.js?v=2.5.3";
+import IT from "./it.js?v=2.5.3";
+import PL from "./pl.js?v=2.5.3";
 
 const DICTS = Object.assign(Object.create(null), {
   en: EN,

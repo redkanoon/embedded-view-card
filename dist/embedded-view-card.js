@@ -2,9 +2,9 @@
 // Embedded View Card for Home Assistant
 // Allows embedding another view into a card
 
-import { VERSION } from "./version.js?v=2.5.2";
-import { t as i18n } from "./i18n/index.js?v=2.5.2";
-import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.2";
+import { VERSION } from "./version.js?v=2.5.3";
+import { t as i18n } from "./i18n/index.js?v=2.5.3";
+import { DashboardConfigLoader, filterCardTypes, getHuiRoot, isViewVisible, listDashboards, normalizeConfig, parseDashboardView, parseKeyedHash, serializeKeyedHash, withTimeout } from "./helpers.js?v=2.5.3";
 
 // Keep ancestry local to each rendered branch, including across shadow roots.
 const embeddedViewContexts = new WeakMap();
@@ -182,9 +182,16 @@ class EmbeddedViewCard extends HTMLElement {
     this._autoBleedInline = false;
     this._autoBleedBlock = false;
     this._layoutObserver = null;
+    this._lastObservedWidth = undefined;
+    this._resetInnerThemeCache();
     this._onLocationChange = this._onLocationChange.bind(this);
     this._onCardAction = this._onCardAction.bind(this);
-    this._resizeObserver = new ResizeObserver(() => this._updateNarrow());
+    this._resizeObserver = new ResizeObserver((entries) => {
+      const width = entries?.[0]?.contentRect?.width;
+      if (Number.isFinite(width) && width === this._lastObservedWidth) return;
+      this._lastObservedWidth = width;
+      this._updateNarrow();
+    });
 
     // initialize DOM elements
     this._container = document.createElement("div");
@@ -202,10 +209,11 @@ class EmbeddedViewCard extends HTMLElement {
     syncHashHistory("init");
     for (const event of ["hashchange", "popstate", "location-changed"]) window.addEventListener(event, this._onLocationChange);
     window.addEventListener("ll-custom", this._onCardAction);
+    this._lastObservedWidth = undefined;
     this._resizeObserver.observe(this._inner);
     this._invalidateRender();
     this._failedRender = null;
-    this._activeViewElement = null;
+    this._detachView(false);
     if (this._hass) this.hass = this._hass;
   }
 
@@ -221,14 +229,16 @@ class EmbeddedViewCard extends HTMLElement {
     for (const event of ["hashchange", "popstate", "location-changed"]) window.removeEventListener(event, this._onLocationChange);
     window.removeEventListener("ll-custom", this._onCardAction);
     this._resizeObserver.disconnect();
-    this._clearLayoutObserver();
     this._dashboardLoader.disconnect();
     for (const task of [...this._waitForTasks]) task.cancel();
     this._waitingForRoot = false;
     this._contextWait = null;
     this._failedRender = null;
     this._invalidateRender();
-    this._activeViewElement = null;
+    this._detachView(true);
+    this._inner.hass = undefined;
+    this._resetInnerThemeCache();
+    this._lastObservedWidth = undefined;
   }
 
 
@@ -267,6 +277,44 @@ class EmbeddedViewCard extends HTMLElement {
     this._layoutObserver = null;
   }
 
+  _detachView(clearDom = true) {
+    this._clearLayoutObserver();
+    const view = this._activeViewElement;
+    this._activeViewElement = null;
+    if (view) embeddedViewContexts.delete(view);
+    if (clearDom) this._inner.replaceChildren();
+  }
+
+  _resetInnerThemeCache() {
+    this._innerHassSynced = false;
+    this._lastInnerThemeName = undefined;
+    this._lastInnerThemes = undefined;
+    this._lastInnerSelectedTheme = undefined;
+    this._lastInnerDarkMode = undefined;
+  }
+
+  _syncInnerTheme(hass, themeName) {
+    const themes = hass?.themes;
+    const selectedTheme = hass?.selectedTheme;
+    const darkMode = themes?.darkMode;
+    if (
+      this._innerHassSynced &&
+      this._lastInnerThemeName === themeName &&
+      this._lastInnerThemes === themes &&
+      this._lastInnerSelectedTheme === selectedTheme &&
+      this._lastInnerDarkMode === darkMode
+    ) {
+      return;
+    }
+    this._innerHassSynced = true;
+    this._lastInnerThemeName = themeName;
+    this._lastInnerThemes = themes;
+    this._lastInnerSelectedTheme = selectedTheme;
+    this._lastInnerDarkMode = darkMode;
+    this._inner.theme = themeName;
+    this._inner.hass = hass;
+  }
+
   _applyLayoutBleed() {
     const view = this._activeViewElement;
     const layout = view?._layoutElement ||
@@ -288,10 +336,8 @@ class EmbeddedViewCard extends HTMLElement {
   }
 
   _hideView() {
-    this._clearLayoutObserver();
     this._invalidateRender();
-    this._activeViewElement = null;
-    this._inner.replaceChildren();
+    this._detachView(true);
     if (this._frame) this._frame.style.display = "none";
   }
 
@@ -353,11 +399,15 @@ class EmbeddedViewCard extends HTMLElement {
     let generated = view;
     if (view.strategy?.type === "map") {
       const generator = document.createElement("hui-view");
-      generator.hass = this._hass;
-      if (typeof generator._generateConfig === "function") {
-        generated = { ...view, ...await withTimeout(generator._generateConfig(view), 10000, "Map view strategy generation timed out") };
-      } else {
-        generated = { ...view, type: "panel", cards: [{ type: "map", show_all: true, auto_fit: true }] };
+      try {
+        generator.hass = this._hass;
+        if (typeof generator._generateConfig === "function") {
+          generated = { ...view, ...await withTimeout(generator._generateConfig(view), 10000, "Map view strategy generation timed out") };
+        } else {
+          generated = { ...view, type: "panel", cards: [{ type: "map", show_all: true, auto_fit: true }] };
+        }
+      } finally {
+        try { generator.hass = undefined; } catch (_) {}
       }
     }
     if ((generated.type === "panel" || generated.panel === true) && generated.cards?.some((card) => card.type === "map")) {
@@ -400,7 +450,10 @@ class EmbeddedViewCard extends HTMLElement {
     this._applyPanelLayout(this._activeViewElement._config || this._activeViewElement.viewConfig);
     if (this._applyLayoutBleed()) this._clearLayoutObserver();
     const width = this._inner.getBoundingClientRect().width;
-    this._activeViewElement.narrow = width > 0 ? width < 600 : Boolean(getHuiRoot()?.narrow);
+    const nextNarrow = width > 0 ? width < 600 : Boolean(getHuiRoot()?.narrow);
+    if (this._activeViewElement.narrow !== nextNarrow) {
+      this._activeViewElement.narrow = nextNarrow;
+    }
   }
 
   // applies user configuration, sets defaults, and builds the initial DOM structure
@@ -426,6 +479,8 @@ class EmbeddedViewCard extends HTMLElement {
     this._failedRender = null;
     this._closeButton = null;
     this._inner.theme = undefined;
+    this._resetInnerThemeCache();
+    this._lastObservedWidth = undefined;
 
     // initialize DOM elements
     this.shadowRoot.replaceChildren();
@@ -433,8 +488,7 @@ class EmbeddedViewCard extends HTMLElement {
     this._frame.style.cssText = "display:block;width:100%;min-width:0;box-sizing:border-box;";
     this.shadowRoot.appendChild(this._frame);
     this._container.replaceChildren();
-    this._inner.replaceChildren();
-    this._activeViewElement = null;
+    this._detachView(true);
 
     // ha-card wrapper
     if (this._config.ha_card !== false) {
@@ -471,10 +525,10 @@ class EmbeddedViewCard extends HTMLElement {
   // Resolve targets in the containing view's dashboard and render only the latest request.
   set hass(hass) {
     this._hass = hass;
-    if (this._closeButton) this._closeButton.textContent = this._t("Close embedded view");
-    this._inner.hass = hass;
-    this._dashboardLoader.setHass(hass);
     if (!this._config || !this.isConnected) return;
+    if (this._closeButton) this._closeButton.textContent = this._t("Close embedded view");
+    this._syncInnerTheme(hass, this._inner.theme);
+    this._dashboardLoader.setHass(hass, { subscribe: true });
 
     const context = this._getSourceContext();
     const currentDashboard = context.dashboard;
@@ -632,9 +686,10 @@ class EmbeddedViewCard extends HTMLElement {
       deleteConfig: async () => {},
       showToast: () => {},
     };
+    this._detachView(false);
+    this._lastObservedWidth = undefined;
     this._applyPanelLayout(renderedView);
-    this._inner.theme = view.theme;
-    this._inner.hass = this._hass;
+    this._syncInnerTheme(this._hass, view.theme);
     const huiview = document.createElement("hui-view");
     embeddedViewContexts.set(huiview, { dashboard: dashboardPath, lovelace, chain, excludedCardTypes });
     huiview.setAttribute("style", "margin:0;padding:0;display:contents;");
@@ -733,9 +788,10 @@ class EmbeddedViewCard extends HTMLElement {
 
   // Invalidate pending work and render labels as text, including user-supplied view paths.
   _showError(msg) {
-    this._clearLayoutObserver();
+    this._detachView(false);
     this._invalidateRender();
     if (this._frame) this._frame.style.display = "block";
+    this._resetInnerThemeCache();
     this._inner.theme = undefined;
     this._applyPanelLayout();
     const warning = document.createElement("hui-warning");
@@ -746,7 +802,6 @@ class EmbeddedViewCard extends HTMLElement {
     message.style.overflowWrap = "anywhere";
     warning.appendChild(message);
     this._inner.replaceChildren(warning);
-    this._activeViewElement = null;
   }
 
 
@@ -1242,6 +1297,7 @@ class EmbeddedViewCardEditor extends HTMLElement {
     document.addEventListener("pointerdown", this._onDocumentPointerDown, true);
     window.addEventListener("scroll", this._onViewportChange, true);
     window.addEventListener("resize", this._onViewportChange);
+    if (this._hass) this._loader.setHass(this._hass, { subscribe: true });
     if (!this._rendered) this._render();
   }
 
@@ -1268,7 +1324,7 @@ class EmbeddedViewCardEditor extends HTMLElement {
     const previous = this._hass;
     this._hass = hass;
     const revision = this._loader.revision;
-    this._loader.setHass(hass);
+    this._loader.setHass(hass, { subscribe: this.isConnected });
     if (revision !== this._loader.revision) { this._viewOptions.clear(); this._viewLoads.clear(); }
     if (!this._rendered || previous?.panels !== hass?.panels ||
         previous?.locale?.language !== hass?.locale?.language || revision !== this._loader.revision) {
